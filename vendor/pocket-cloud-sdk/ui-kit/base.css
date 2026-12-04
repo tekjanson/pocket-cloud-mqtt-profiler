@@ -1,0 +1,111 @@
+/* ============================================================
+   Pocket Cloud Shared UI Kit — Base Primitives & Utilities
+   ============================================================ */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--pc-bg, #050811);
+  color: var(--pc-text, #eef3ff);
+  font-family: var(--pc-font, system-ui, -apple-system, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+
+.pc-mono {
+  font-family: var(--pc-mono, ui-monospace, monospace);
+}
+
+.pc-brand-h1,
+h1.brand-title,
+h1.title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.pc-card {
+  background: var(--pc-surface, rgba(14, 21, 38, 0.86));
+  border: 1px solid var(--pc-border, rgba(148, 163, 184, 0.16));
+  border-radius: var(--pc-radius, 14px);
+  box-shadow: var(--pc-shadow, 0 10px 28px rgba(0, 0, 0, 0.28));
+}
+
+.pc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: var(--pc-radius-sm, 10px);
+  border: 1px solid var(--pc-border-strong, rgba(148, 163, 184, 0.28));
+  background: var(--pc-surface-2, rgba(20, 30, 54, 0.94));
+  color: var(--pc-text, #eef3ff);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, filter 0.15s ease, transform 0.1s ease;
+}
+
+.pc-btn:hover:not(:disabled) {
+  border-color: var(--pc-border-hi, rgba(56, 189, 248, 0.45));
+  filter: brightness(1.08);
+}
+
+.pc-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pc-btn-accent {
+  background: linear-gradient(135deg, var(--pc-blue, #3b82f6), var(--pc-teal, #14b8a6));
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.pc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid var(--pc-border, rgba(148, 163, 184, 0.16));
+  color: var(--pc-muted, #8fa3c8);
+}
+
+.pc-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pc-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9999;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid var(--pc-border-hi, rgba(56, 189, 248, 0.45));
+  color: var(--pc-text, #eef3ff);
+  font-size: 0.84rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.pc-toast.error {
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fecaca;
+}
+
+.pc-hidden {
+  display: none !important;
+}

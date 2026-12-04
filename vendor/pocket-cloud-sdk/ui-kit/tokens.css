@@ -1,0 +1,100 @@
+/* ============================================================
+   Pocket Cloud Shared UI Kit — Canonical Design Tokens
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  /* Canonical --pc-* tokens */
+  --pc-bg: #050811;
+  --pc-bg-2: #0a1020;
+  --pc-surface: rgba(14, 21, 38, 0.86);
+  --pc-surface-2: rgba(20, 30, 54, 0.94);
+  --pc-surface-solid: #0f172a;
+  --pc-border: rgba(148, 163, 184, 0.16);
+  --pc-border-strong: rgba(148, 163, 184, 0.28);
+  --pc-border-hi: rgba(56, 189, 248, 0.45);
+  --pc-text: #eef3ff;
+  --pc-muted: #8fa3c8;
+  --pc-dim: #64789c;
+  --pc-accent: #38bdf8;
+  --pc-blue: #3b82f6;
+  --pc-sky: #38bdf8;
+  --pc-teal: #14b8a6;
+  --pc-emerald: #10b981;
+  --pc-green: #10b981;
+  --pc-amber: #f59e0b;
+  --pc-red: #ef4444;
+  --pc-rose: #f43f5e;
+  --pc-indigo: #6366f1;
+  --pc-violet: #8b5cf6;
+  --pc-purple: #a855f7;
+  --pc-radius: 14px;
+  --pc-radius-sm: 10px;
+  --pc-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  --pc-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --pc-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Compatibility aliases across Pocket Cloud apps */
+  --bg: var(--pc-bg);
+  --bg2: var(--pc-bg-2);
+  --bg-elev: var(--pc-bg-2);
+  --surface: var(--pc-surface);
+  --surface-2: var(--pc-surface-2);
+  --surface-solid: var(--pc-surface-solid);
+  --surface-hover: var(--pc-surface-2);
+  --card: var(--pc-surface);
+  --card-2: var(--pc-surface-2);
+  --card-hover: var(--pc-surface-2);
+  --panel: var(--pc-surface);
+  --panel-2: var(--pc-surface-2);
+  --border: var(--pc-border);
+  --border-strong: var(--pc-border-strong);
+  --border-hi: var(--pc-border-hi);
+  --text: var(--pc-text);
+  --muted: var(--pc-muted);
+  --dim: var(--pc-dim);
+  --accent: var(--pc-accent);
+  --primary: var(--pc-blue);
+  --sky: var(--pc-sky);
+  --blue: var(--pc-blue);
+  --teal: var(--pc-teal);
+  --emerald: var(--pc-emerald);
+  --green: var(--pc-green);
+  --ok: var(--pc-emerald);
+  --amber: var(--pc-amber);
+  --warn: var(--pc-amber);
+  --red: var(--pc-red);
+  --rose: var(--pc-rose);
+  --danger: var(--pc-red);
+  --indigo: var(--pc-indigo);
+  --violet: var(--pc-violet);
+  --purple: var(--pc-purple);
+  --radius: var(--pc-radius);
+  --radius-sm: var(--pc-radius-sm);
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --pc-bg: #f1f5f9;
+  --pc-bg-2: #e2e8f0;
+  --pc-surface: rgba(255, 255, 255, 0.94);
+  --pc-surface-2: #ffffff;
+  --pc-surface-solid: #ffffff;
+  --pc-border: rgba(15, 23, 42, 0.12);
+  --pc-border-strong: rgba(15, 23, 42, 0.22);
+  --pc-border-hi: rgba(37, 99, 235, 0.42);
+  --pc-text: #0f172a;
+  --pc-muted: #475569;
+  --pc-dim: #64748b;
+  --pc-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.pc-brand-h1,
+h1.brand-title,
+h1.title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}

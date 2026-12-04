@@ -1,0 +1,16 @@
+{
+  "name": "mqtt-profiler",
+  "version": "1.1.2",
+  "private": false,
+  "description": "Continuous MQTT Traffic Recorder & AI Human-Usage Behavior Profiler for Pocket Cloud",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/verify.test.js"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tekjanson/pocket-cloud-mqtt-profiler.git"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "mqtt-profiler",
+  "displayName": "MQTT Profiler",
+  "version": "1.1.2",
+  "description": "Continuous MQTT Traffic Recorder & AI Human-Usage Behavior Profiler",
+  "port": 3200,
+  "basePath": "/mqtt-profiler",
+  "routePrefix": "/mqtt-profiler",
+  "hostname": "mqtt-profiler.local",
+  "healthPath": "/mqtt-profiler/api/health",
+  "entry": "server.js",
+  "sharedLibs": [
+    "event-bus",
+    "app-kit",
+    "ui-kit"
+  ],
+  "defaultRole": "web",
+  "icon": "MP",
+  "color": "#8b5cf6",
+  "defaultEnv": {
+    "PORT": "3200",
+    "BASE_PATH": "/mqtt-profiler",
+    "NODE_ENV": "production",
+    "MQTT_HOST": "127.0.0.1",
+    "MQTT_FALLBACK_HOST": "",
+    "MQTT_PORT": "1883",
+    "Z2M_URL": "http://127.0.0.1:8081",
+    "NODERED_URL": "http://127.0.0.1:1880",
+    "HA_URL": "http://127.0.0.1:8123",
+    "CLUSTER_AGENT_URL": "http://127.0.0.1:8080",
+    "TIMEZONE": "UTC"
+  }
+}

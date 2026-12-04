@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MQTT Profiler" />
+  <meta name="theme-color" content="#050811" />
+  <title>MQTT Profiler — Pocket Cloud Usage Intelligence</title>
+  <link rel="stylesheet" href="./shared-ui/tokens.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">MP</div>
+        <div class="brand-text">
+          <h1 class="brand-title">MQTT Profiler</h1>
+          <div class="brand-sub hide-mobile" id="topSubtitle">Connecting to passive MQTT tap...</div>
+          <div class="mob-sub mobile-only"><span class="dot" id="mobMpDot"></span><span id="mobMpSub">Connecting to tap...</span></div>
+        </div>
+      </div>
+
+      <div class="status-pills hide-mobile" id="statusPills"></div>
+
+      <div class="top-actions">
+        <select id="windowSelect" class="select-sm" title="Analysis time window" aria-label="Analysis time window">
+          <option value="1">24 Hours</option>
+          <option value="3">3 Days</option>
+          <option value="7" selected>7 Days</option>
+          <option value="14">14 Days</option>
+          <option value="30">30 Days</option>
+        </select>
+        <button class="btn btn-sm" id="btnRefresh" title="Refresh profile" type="button">&#x21BB; <span class="hide-mobile">Refresh</span></button>
+        <button class="btn btn-sm hide-mobile" id="btnSettings" title="Broker & Retention Settings" type="button">&#x2699; Settings</button>
+        <a class="btn btn-sm btn-ghost hide-mobile" href="/home-hub/">Home Hub</a>
+        <a class="btn btn-sm btn-ghost hide-mobile" href="/">Pocket Cloud &nearr;</a>
+      </div>
+    </div>
+
+    <nav class="nav-bar hide-mobile" id="desktopNav">
+      <button class="nav-tab active" data-tab="overview" type="button">Overview</button>
+      <button class="nav-tab" data-tab="ai" type="button">AI Profile</button>
+      <button class="nav-tab" data-tab="routines" type="button">Routines</button>
+      <button class="nav-tab" data-tab="rooms" type="button">Rooms &amp; Devices</button>
+      <button class="nav-tab" data-tab="firehose" type="button">Firehose</button>
+      <button class="nav-tab" data-tab="topics" type="button">Topics &amp; Broker</button>
+      <button class="nav-tab" data-tab="zigbee" type="button">Zigbee 24/7</button>
+    </nav>
+  </header>
+
+  <main class="main-wrap" id="appRoot">
+    <div class="card">Loading MQTT behavioral intelligence...</div>
+  </main>
+
+  <nav class="bottom-nav" id="mobileNav" aria-label="Mobile Navigation">
+    <button class="bnav-btn active" data-tab="overview" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="bnav-btn" data-tab="ai" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3l1.9 4.7L19 9.5l-5.1 1.8L12 16l-1.9-4.7L5 9.5l5.1-1.8L12 3z"/><path d="M5 19h14"/></svg>
+      <span>AI</span>
+    </button>
+    <button class="bnav-btn" data-tab="rooms" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Rooms</span>
+    </button>
+    <button class="bnav-btn" data-tab="firehose" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+      <span>Live</span>
+    </button>
+    <button class="bnav-btn" id="mobTabMore" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+      <span>More</span>
+    </button>
+  </nav>
+
+  <!-- More Sheet -->
+  <div class="modal-backdrop sheet-backdrop" id="moreSheet">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="between pcu-u-da12f2">
+        <strong class="pcu-u-96b670">MQTT Profiler</strong>
+        <button class="btn btn-sm btn-ghost" data-close-modal="moreSheet" type="button">Done</button>
+      </div>
+      <div class="sheet-scroll">
+        <div class="sheet-section-lbl">Views</div>
+        <button class="sheet-row" data-more-tab="routines" type="button">
+          <span>Routines &amp; Flows</span>
+          <span class="small" id="moreRoutinesMeta">—</span>
+        </button>
+        <button class="sheet-row" data-more-tab="topics" type="button">
+          <span>Topics &amp; Broker</span>
+          <span class="small num" id="moreTopicsMeta">—</span>
+        </button>
+        <button class="sheet-row" data-more-tab="zigbee" type="button">
+          <span>Zigbee 24/7 Health</span>
+          <span class="small num" id="moreZigbeeMeta">—</span>
+        </button>
+        <div class="sheet-section-lbl">Controls &amp; Links</div>
+        <button class="sheet-row" id="moreRefreshBtn" type="button">
+          <span>&#x21BB; Refresh Profile</span>
+          <span class="small">&rsaquo;</span>
+        </button>
+        <button class="sheet-row" id="moreSettingsBtn" type="button">
+          <span>&#x2699; Broker &amp; Retention Settings</span>
+          <span class="small">&rsaquo;</span>
+        </button>
+        <a class="sheet-row" href="/home-hub/">
+          <span>Home Hub</span>
+          <span class="small">&nearr;</span>
+        </a>
+        <a class="sheet-row" href="/">
+          <span>Pocket Cloud Cluster</span>
+          <span class="small">&nearr;</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payload / Event Detail Modal -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal-box">
+      <div class="sheet-handle mobile-only"></div>
+      <div class="between pcu-u-761d3a">
+        <strong id="detailModalTitle">Packet Detail</strong>
+        <button class="btn btn-sm" data-close-modal="detailModal" type="button">Close</button>
+      </div>
+      <div id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-box pcu-u-765d57">
+      <div class="sheet-handle mobile-only"></div>
+      <div class="between pcu-u-da12f2">
+        <strong class="pcu-u-96b670">MQTT Profiler Settings</strong>
+        <button class="btn btn-sm" data-close-modal="settingsModal" type="button">Close</button>
+      </div>
+      <div id="settingsBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="./shared-ui/dom.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
