@@ -99,6 +99,7 @@ function createMqttProfilerApp(opts = {}) {
 
   const sseClients = new Set();
   let statsTimer = null;
+  let startupPruneTimer = null;
   let pruneTimer = null;
 
   function broadcastSse(event, dataObj) {
@@ -612,6 +613,17 @@ function createMqttProfilerApp(opts = {}) {
       }
     }, 5000);
 
+    if (startupPruneTimer) clearTimeout(startupPruneTimer);
+    startupPruneTimer = setTimeout(() => {
+      startupPruneTimer = null;
+      try {
+        db.pruneRetention({ retentionDays: config.retentionDays, maxDbMB: config.maxDbMB });
+      } catch (err) {
+        console.error(`[mqtt-profiler] startup retention prune error: ${err.message}`);
+      }
+    }, 90 * 1000);
+    if (startupPruneTimer.unref) startupPruneTimer.unref();
+
     if (pruneTimer) clearInterval(pruneTimer);
     pruneTimer = setInterval(() => {
       try {
@@ -635,6 +647,10 @@ function createMqttProfilerApp(opts = {}) {
     if (statsTimer) {
       clearInterval(statsTimer);
       statsTimer = null;
+    }
+    if (startupPruneTimer) {
+      clearTimeout(startupPruneTimer);
+      startupPruneTimer = null;
     }
     if (pruneTimer) {
       clearInterval(pruneTimer);

@@ -627,11 +627,27 @@ function createBusClient({
             scope: scopeVal,
             topic: msg.topic,
             payload,
+            envelope: payload,
+            cmdId: payload.cmdId || null,
+            actionId: payload.actionId || null,
+            source: payload.source || null,
+            options: payload.options || null,
             replyTo,
             correlationId,
           });
           if (replyTo) {
-            rawPublish(replyTo, { ok: true, correlationId, action, result: result === undefined ? null : result }, { retain: false });
+            const isNormalizedReply =
+              result &&
+              typeof result === "object" &&
+              (result.__commandReply === true ||
+                (result.v === 1 && typeof result.ok === "boolean" && Object.prototype.hasOwnProperty.call(result, "cmdId")));
+            if (isNormalizedReply) {
+              const outReply = { ...result, correlationId: result.correlationId || correlationId };
+              delete outReply.__commandReply;
+              rawPublish(replyTo, outReply, { retain: false });
+            } else {
+              rawPublish(replyTo, { ok: true, correlationId, action, result: result === undefined ? null : result }, { retain: false });
+            }
           }
         } catch (err) {
           if (replyTo) {
@@ -640,17 +656,43 @@ function createBusClient({
         }
       });
     };
-    client.sendCommand = (domain, scope, action, params = {}, { timeoutMs = 6000, waitForReply = false } = {}) => {
-      const correlationId = makeId("cmd");
+    client.sendCommand = (domain, scope, action, params = {}, opts = {}) => {
+      const {
+        timeoutMs = 6000,
+        waitForReply = false,
+        envelope = null,
+        cmdId = null,
+        actionId = null,
+        source = null,
+        options = null,
+      } = opts || {};
+      const baseEnv = envelope && typeof envelope === "object" ? envelope : {};
+      const correlationId = baseEnv.correlationId || makeId("cmd");
       const cmdTopic = `${TOPIC_ROOT}/cmd/${domain}/${scope}/${action}`;
+      const cmdPayload = {
+        ...baseEnv,
+        v: baseEnv.v || 1,
+        correlationId,
+        domain: baseEnv.domain || domain,
+        scope: baseEnv.scope || scope,
+        action: baseEnv.action || action,
+        params: baseEnv.params && typeof baseEnv.params === "object" ? baseEnv.params : params,
+        sentAt: baseEnv.sentAt || new Date().toISOString(),
+      };
+      if (cmdId && !cmdPayload.cmdId) cmdPayload.cmdId = cmdId;
+      if (actionId && !cmdPayload.actionId) cmdPayload.actionId = actionId;
+      if (source && !cmdPayload.source) cmdPayload.source = source;
+      if (options && !cmdPayload.options) cmdPayload.options = options;
+
       if (!waitForReply) {
-        return rawPublish(cmdTopic, { correlationId, action, params, sentAt: new Date().toISOString() }, { retain: false, qos: 1 });
+        return rawPublish(cmdTopic, cmdPayload, { retain: false, qos: 1 });
       }
       if (!replySubscribed) {
         replySubscribed = true;
         subscribe(`${replyPrefix}/+`, () => {});
       }
       const replyTo = `${replyPrefix}/${correlationId}`;
+      cmdPayload.replyTo = replyTo;
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
           pendingReplies.delete(correlationId);
@@ -658,11 +700,7 @@ function createBusClient({
         }, timeoutMs);
         if (typeof timer.unref === "function") timer.unref();
         pendingReplies.set(correlationId, { resolve, reject, timer });
-        const pubRes = rawPublish(
-          cmdTopic,
-          { correlationId, replyTo, action, params, sentAt: new Date().toISOString() },
-          { retain: false, qos: 1 }
-        );
+        const pubRes = rawPublish(cmdTopic, cmdPayload, { retain: false, qos: 1 });
         if (!pubRes.ok && !pubRes.queued) {
           clearTimeout(timer);
           pendingReplies.delete(correlationId);

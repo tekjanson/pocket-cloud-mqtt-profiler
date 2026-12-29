@@ -381,7 +381,18 @@ function runDbAndProfilerTests() {
       );
     }
 
-    // Old bridge_log & telemetry row for retention prune check
+    // Binary Frigate snapshot must skip raw_messages storage
+    const snapCountBefore = db.getDbStats().rawMessageCount;
+    const snapItem = classifier.classifyPacket({
+      ts: nowMs - 500,
+      topic: "frigate/front/person/snapshot",
+      payload: "fake-jpeg-binary",
+      retain: false,
+    });
+    assert.strictEqual(snapItem.skipRawStore, true, "Frigate snapshot should set skipRawStore=true");
+    db.enqueueClassified(snapItem);
+
+    // Old bridge_log, media_state, and app_event rows for retention prune check
     const veryOldTs = nowMs - 20 * 86400 * 1000;
     db.enqueueClassified(
       classifier.classifyPacket({
@@ -391,7 +402,33 @@ function runDbAndProfilerTests() {
         retain: false,
       })
     );
+    db.enqueueClassified(
+      classifier.classifyPacket({
+        ts: nowMs - 3 * 86400 * 1000,
+        topic: "pocketcloud/v1/media/targets/cast:kitchen-display",
+        payload: JSON.stringify({ state: "idle" }),
+        retain: false,
+      })
+    );
+    db.enqueueClassified(
+      classifier.classifyPacket({
+        ts: nowMs - 5 * 86400 * 1000,
+        topic: "pocketcloud/v1/nodes/node-1/sensors",
+        payload: JSON.stringify({ battery_pct: 99 }),
+        retain: false,
+      })
+    );
     db.flushNow();
+
+    const statsBeforePrune = db.getDbStats();
+    assert.strictEqual(
+      statsBeforePrune.rawMessageCount,
+      snapCountBefore + 3,
+      "Snapshot must not be inserted into raw_messages, while 3 non-snapshot rows are"
+    );
+    assert.strictEqual(statsBeforePrune.oldestTs, veryOldTs, "oldestTs should match oldest raw row");
+    assert(statsBeforePrune.newestTs < nowMs - 1000, "skipped snapshot must not advance newestTs");
+    assert.strictEqual(statsBeforePrune.newestTs, baseTs + 60000 + 5 * 120000 + 10000, "newestTs should match newest raw row");
 
     // Peer backfill dedup test
     const exported = db.exportRawMessagesSince(baseTs - 1000, 100);
@@ -431,13 +468,22 @@ function runDbAndProfilerTests() {
     assert(mdCompact.length < mdStd.length);
     assert(mdStd.length <= mdDeep.length);
 
-    // Retention prune test
+    // Retention prune test (including media_state & app_event)
+    const countPrePrune = db.getDbStats().rawMessageCount;
     const pruneOut = db.pruneRetention({
-      retentionDays: { bridge_log: 2, telemetry: 14 },
+      retentionDays: { bridge_log: 2, media_state: 1, app_event: 3, telemetry: 14 },
       maxDbMB: 1024,
       nowMs,
     });
-    assert(pruneOut.deletedRaw >= 1, "Old bridge_log should be pruned");
+    assert(pruneOut.deletedRaw >= 3, "Old bridge_log, media_state, and app_event rows should be pruned");
+    const statsAfterPrune = db.getDbStats();
+    assert.strictEqual(
+      statsAfterPrune.rawMessageCount,
+      countPrePrune - pruneOut.deletedRaw,
+      "getDbStats().rawMessageCount should match count after pruneRetention"
+    );
+    assert(statsAfterPrune.oldestTs > veryOldTs, "oldestTs should advance after pruning oldest row");
+    assert(statsAfterPrune.newestTs >= nowMs - 1000, "newestTs should remain current after pruning");
 
     db.close();
     console.log("[PASS] SQLite WAL batch, dedup, backfill, prune & AI profiler tests passed");

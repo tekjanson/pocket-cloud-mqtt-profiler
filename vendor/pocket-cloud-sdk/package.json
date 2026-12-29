@@ -1,15 +1,20 @@
 {
   "name": "@pocket-cloud/sdk",
   "version": "1.0.0",
-  "description": "Zero-dependency shared platform SDK for Pocket Cloud apps (app-kit, ui-kit, event-bus, media-core, knowledge-graph, vault)",
+  "description": "Zero-dependency shared platform SDK for Pocket Cloud apps (app-kit, ui-kit, event-bus, command-bus, media-core, knowledge-graph, vault, context-router, agent-harness)",
   "license": "MIT",
   "exports": {
     "./app-kit": "./app-kit/index.js",
     "./ui-kit": "./ui-kit/tokens.css",
     "./event-bus": "./event-bus/index.js",
+    "./command-bus": "./command-bus/index.js",
     "./media-core": "./media-core/index.js",
     "./knowledge-graph": "./knowledge-graph/index.js",
+    "./drive-indexer": "./drive-indexer/index.js",
     "./vault": "./vault/index.js",
+    "./context-router": "./context-router/index.js",
+    "./agent-harness": "./agent-harness/index.js",
+    "./user-twin": "./user-twin/index.js",
     "./package.json": "./package.json"
   },
   "dependencies": {}

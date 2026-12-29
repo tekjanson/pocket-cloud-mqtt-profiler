@@ -15,6 +15,19 @@ const {
 } = require("./site-config");
 const { resolveAppDataDir, resolveClusterToken } = require("./runtime");
 const { createAgyClient } = require("./agy-client");
+const { createLocalAiClient } = require("./local-ai");
+const { normalizeForSpeech, truncateAtSentence } = require("./speech-text");
+const { HUD_MQTT_TOPICS, createHudClient } = require("./hud-client");
+const {
+  NODE_CLASSES,
+  ENDPOINT_ROLES,
+  getNodeClass,
+  isUserEndpoint,
+  isComputeWorker,
+  getPowerMode,
+  getNodePresence,
+  applyNodeClassDefaults,
+} = require("./node-class");
 
 const SECURITY_HEADERS = Object.freeze({
   "X-Content-Type-Options": "nosniff",
@@ -46,6 +59,14 @@ const MIME_TYPES = Object.freeze({
   ".stp": "application/step",
   ".m3u8": "application/vnd.apple.mpegurl",
   ".ts": "video/mp2t",
+  ".mp4": "video/mp4",
+  ".m4v": "video/mp4",
+  ".webm": "video/webm",
+  ".ogg": "audio/ogg",
+  ".ogv": "video/ogg",
+  ".m4a": "audio/mp4",
+  ".aac": "audio/aac",
+  ".flac": "audio/flac",
   ".mp3": "audio/mpeg",
   ".wav": "audio/wav",
   ".bin": "application/octet-stream",
@@ -224,10 +245,12 @@ function serveStaticFile(rootDir, relPath, res, opts = {}) {
   const buf = fs.readFileSync(target);
   const etag = `"${crypto.createHash("sha1").update(buf).digest("hex").slice(0, 16)}"`;
 
+  const isMedia = /^(?:video|audio)\//i.test(mime);
   const baseHeaders = {
     "Content-Type": mime,
     "Cache-Control": ext === ".html" ? "no-cache" : cacheControl,
     ETag: etag,
+    ...(isMedia ? { "Accept-Ranges": "bytes" } : {}),
     ...SECURITY_HEADERS,
   };
   if (extraHeaders && typeof extraHeaders === "object") {
@@ -241,6 +264,39 @@ function serveStaticFile(rootDir, relPath, res, opts = {}) {
     return true;
   }
 
+  const isHead = req && req.method === "HEAD";
+  const rangeHeader = req && req.headers && req.headers.range;
+  if (typeof rangeHeader === "string" && /^bytes=/i.test(rangeHeader) && !COMPRESSIBLE_MIME_RE.test(mime)) {
+    const m = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+    if (m) {
+      const total = buf.length;
+      let start;
+      let end;
+      if (m[1] === "" && m[2] !== "") {
+        const suffix = parseInt(m[2], 10);
+        start = Math.max(0, total - suffix);
+        end = total - 1;
+      } else {
+        start = m[1] === "" ? 0 : parseInt(m[1], 10);
+        end = m[2] === "" ? total - 1 : Math.min(total - 1, parseInt(m[2], 10));
+      }
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= total || start > end) {
+        res.writeHead(416, { ...baseHeaders, "Accept-Ranges": "bytes", "Content-Range": `bytes */${total}` });
+        res.end();
+        return true;
+      }
+      const chunk = buf.subarray(start, end + 1);
+      res.writeHead(206, {
+        ...baseHeaders,
+        "Accept-Ranges": "bytes",
+        "Content-Range": `bytes ${start}-${end}/${total}`,
+        "Content-Length": String(chunk.length),
+      });
+      res.end(isHead ? undefined : chunk);
+      return true;
+    }
+  }
+
   let outBuf = buf;
   if (buf.length >= 1024 && COMPRESSIBLE_MIME_RE.test(mime) && acceptsGzip(req)) {
     outBuf = zlib.gzipSync(buf, { level: 6 });
@@ -249,7 +305,7 @@ function serveStaticFile(rootDir, relPath, res, opts = {}) {
   }
   baseHeaders["Content-Length"] = String(outBuf.length);
   res.writeHead(200, baseHeaders);
-  res.end(outBuf);
+  res.end(isHead ? undefined : outBuf);
   return true;
 }
 
@@ -260,6 +316,37 @@ function serveSharedUiAsset(appDir, relPath, res, req = null) {
     return false;
   }
   return serveStaticFile(uiDir, relPath, res, {
+    req,
+    cacheControl: "public, max-age=300",
+  });
+}
+
+function resolveSharedPaperDir(appDir) {
+  const base = path.resolve(appDir || process.cwd());
+  const sdkDir = process.env.POCKET_CLOUD_SDK_DIR && process.env.POCKET_CLOUD_SDK_DIR.trim();
+  const candidates = [
+    sdkDir ? path.resolve(sdkDir, "paper-motion") : null,
+    path.join(base, "lib", "_shared", "paper-motion"),
+    path.join(base, "_shared", "paper-motion"),
+    path.join(base, "vendor", "pocket-cloud-sdk", "paper-motion"),
+    path.resolve(base, "..", "..", "shared", "paper-motion"),
+    path.resolve(__dirname, "..", "paper-motion"),
+  ].filter(Boolean);
+  for (const dir of candidates) {
+    if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()) {
+      return dir;
+    }
+  }
+  return null;
+}
+
+function serveSharedPaperAsset(appDir, relPath, res, req = null) {
+  const pmDir = resolveSharedPaperDir(appDir);
+  if (!pmDir) {
+    sendJson(res, 404, { error: "Shared paper-motion kit not found" }, { req });
+    return false;
+  }
+  return serveStaticFile(pmDir, relPath, res, {
     req,
     cacheControl: "public, max-age=300",
   });
@@ -278,6 +365,10 @@ function createStaticHandler({
     if (clean.startsWith("/shared-ui/")) {
       const rel = clean.slice("/shared-ui/".length);
       return serveSharedUiAsset(resolvedAppDir, rel, res, req);
+    }
+    if (clean.startsWith("/shared-paper/")) {
+      const rel = clean.slice("/shared-paper/".length);
+      return serveSharedPaperAsset(resolvedAppDir, rel, res, req);
     }
     const rel = clean === "/" ? "index.html" : clean.replace(/^\/+/, "");
     return serveStaticFile(publicDir, rel, res, {
@@ -298,8 +389,10 @@ module.exports = {
   readBody,
   readJsonBody,
   resolveSharedUiDir,
+  resolveSharedPaperDir,
   serveStaticFile,
   serveSharedUiAsset,
+  serveSharedPaperAsset,
   createStaticHandler,
   ensureSelfSignedCert,
   DEFAULT_SITE_CONFIG,
@@ -311,4 +404,17 @@ module.exports = {
   resolveAppDataDir,
   resolveClusterToken,
   createAgyClient,
+  createLocalAiClient,
+  normalizeForSpeech,
+  truncateAtSentence,
+  HUD_MQTT_TOPICS,
+  createHudClient,
+  NODE_CLASSES,
+  ENDPOINT_ROLES,
+  getNodeClass,
+  isUserEndpoint,
+  isComputeWorker,
+  getPowerMode,
+  getNodePresence,
+  applyNodeClassDefaults,
 };

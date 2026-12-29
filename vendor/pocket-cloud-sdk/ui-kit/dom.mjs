@@ -79,6 +79,279 @@ export function copyTextToClipboard(text) {
   return Promise.resolve(fallbackCopy(value));
 }
 
+const MOTION_PREF_KEY = "pc_motion_pref";
+
+function prefersReducedMotion() {
+  if (typeof document !== "undefined" && document.documentElement && document.documentElement.dataset) {
+    const mode = document.documentElement.dataset.motion;
+    if (mode === "reduced") return true;
+    if (mode === "full") return false;
+  }
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    try {
+      return Boolean(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch {}
+  }
+  return false;
+}
+
+function setMotionPreference(mode) {
+  const clean = mode === "full" || mode === "reduced" ? mode : "auto";
+  if (typeof document !== "undefined" && document.documentElement && document.documentElement.dataset) {
+    if (clean === "auto") {
+      delete document.documentElement.dataset.motion;
+    } else {
+      document.documentElement.dataset.motion = clean;
+    }
+  }
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      if (clean === "auto") window.localStorage.removeItem(MOTION_PREF_KEY);
+      else window.localStorage.setItem(MOTION_PREF_KEY, clean);
+    }
+  } catch {}
+  return clean;
+}
+
+function initMotionPreference() {
+  let saved = "auto";
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      saved = window.localStorage.getItem(MOTION_PREF_KEY) || "auto";
+    }
+  } catch {}
+  if ((saved === "full" || saved === "reduced") && typeof document !== "undefined" && document.documentElement && document.documentElement.dataset) {
+    document.documentElement.dataset.motion = saved;
+  }
+  return saved;
+}
+
+function pulse(node, className = "pc-hit-flash") {
+  if (!node || !node.classList) return;
+  if (prefersReducedMotion()) return;
+  node.classList.remove(className);
+  void node.offsetWidth;
+  node.classList.add(className);
+  const cleanup = () => {
+    node.classList.remove(className);
+    if (typeof node.removeEventListener === "function") {
+      node.removeEventListener("animationend", cleanup);
+    }
+  };
+  if (typeof node.addEventListener === "function") {
+    node.addEventListener("animationend", cleanup, { once: true });
+  }
+  setTimeout(cleanup, 700);
+}
+
+function stagger(container, selector = ":scope > *", opts = {}) {
+  if (!container || typeof container.querySelectorAll !== "function") return [];
+  const cap = Number.isFinite(opts.cap) ? opts.cap : 12;
+  const cls = opts.className === undefined ? "pc-stage-enter" : opts.className;
+  const reduced = prefersReducedMotion();
+  let list;
+  try {
+    list = Array.from(container.querySelectorAll(selector));
+  } catch {
+    list = Array.from(container.children || []);
+  }
+  list.forEach((item, idx) => {
+    if (item.style && typeof item.style.setProperty === "function") {
+      item.style.setProperty("--pc-i", reduced ? "0" : String(Math.min(idx, cap)));
+    }
+    if (cls && !reduced && item.classList) {
+      item.classList.remove(cls);
+      void item.offsetWidth;
+      item.classList.add(cls);
+    }
+  });
+  return list;
+}
+
+function flip(elements, mutateFn, opts = {}) {
+  const list = Array.from(elements || []).filter((n) => n && typeof n.getBoundingClientRect === "function");
+  const firstRects = new Map();
+  for (const node of list) {
+    firstRects.set(node, node.getBoundingClientRect());
+  }
+  if (typeof mutateFn === "function") mutateFn();
+  if (prefersReducedMotion()) return;
+  const duration = Number(opts.duration) || 240;
+  const easing = opts.easing || "cubic-bezier(0.22, 1, 0.36, 1)";
+  for (const node of list) {
+    if (typeof node.animate !== "function") continue;
+    const first = firstRects.get(node);
+    const last = node.getBoundingClientRect();
+    if (!first || !last || (last.width === 0 && last.height === 0)) continue;
+    const dx = first.left - last.left;
+    const dy = first.top - last.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+    try {
+      node.animate(
+        [
+          { transform: `translate3d(${dx}px, ${dy}px, 0)` },
+          { transform: "translate3d(0, 0, 0)" },
+        ],
+        { duration, easing }
+      );
+    } catch {}
+  }
+}
+
+function glideIndicator(groupEl, activeEl, indicatorEl) {
+  if (!groupEl || !activeEl || !indicatorEl) return;
+  if (typeof groupEl.getBoundingClientRect !== "function" || typeof activeEl.getBoundingClientRect !== "function") return;
+  const grpRect = groupEl.getBoundingClientRect();
+  const actRect = activeEl.getBoundingClientRect();
+  if (actRect.width <= 0 || actRect.height <= 0) return;
+  const x = actRect.left - grpRect.left + (groupEl.scrollLeft || 0);
+  const y = actRect.top - grpRect.top + (groupEl.scrollTop || 0);
+  const prevX = Number(indicatorEl.dataset ? indicatorEl.dataset.glideX : NaN);
+  if (indicatorEl.dataset) indicatorEl.dataset.glideX = String(x);
+  if (!prefersReducedMotion() && Number.isFinite(prevX) && Math.abs(x - prevX) > 70 && indicatorEl.classList) {
+    indicatorEl.classList.add("is-smearing");
+    setTimeout(() => {
+      try { indicatorEl.classList.remove("is-smearing"); } catch {}
+    }, 150);
+  }
+  indicatorEl.style.width = `${Math.round(actRect.width * 10) / 10}px`;
+  indicatorEl.style.height = `${Math.round(actRect.height * 10) / 10}px`;
+  indicatorEl.style.transform = `translate3d(${Math.round(x * 10) / 10}px, ${Math.round(y * 10) / 10}px, 0)`;
+  if (indicatorEl.classList) indicatorEl.classList.add("is-ready");
+}
+
+function arcFly(fromEl, toEl, opts = {}) {
+  if (!toEl || typeof toEl.getBoundingClientRect !== "function") return;
+  if (prefersReducedMotion() || !fromEl || typeof fromEl.getBoundingClientRect !== "function" || typeof document === "undefined" || !document.body) {
+    pulse(toEl, opts.catchClass || "pc-catch-pulse");
+    return;
+  }
+  const r1 = fromEl.getBoundingClientRect();
+  const r2 = toEl.getBoundingClientRect();
+  if (r1.width <= 0 || r2.width <= 0) {
+    pulse(toEl, opts.catchClass || "pc-catch-pulse");
+    return;
+  }
+  const label = String(opts.label || (fromEl.textContent || "").trim() || "•").slice(0, 28);
+  const ghost = el("span", { className: "pc-arc-ghost", textContent: label, "aria-hidden": "true" });
+  document.body.appendChild(ghost);
+
+  const sx = r1.left + r1.width * 0.5;
+  const sy = r1.top + r1.height * 0.5;
+  const ex = r2.left + r2.width * 0.5;
+  const ey = r2.top + r2.height * 0.5;
+  const lift = Number.isFinite(opts.lift) ? opts.lift : 48;
+  const cx = (sx + ex) * 0.5;
+  const cy = Math.min(sy, ey) - lift;
+  const duration = Number(opts.duration) || 380;
+  const startTime = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const raf = (typeof window !== "undefined" && window.requestAnimationFrame) || ((fn) => setTimeout(() => fn(Date.now()), 16));
+
+  function frame(now) {
+    const elapsed = now - startTime;
+    const rawT = Math.min(1, Math.max(0, elapsed / duration));
+    const t = 1 - Math.pow(1 - rawT, 3);
+    const u = 1 - t;
+    const x = u * u * sx + 2 * u * t * cx + t * t * ex;
+    const y = u * u * sy + 2 * u * t * cy + t * t * ey;
+    const scale = 1 - 0.18 * rawT;
+    ghost.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+    ghost.style.opacity = rawT > 0.82 ? String(Math.max(0, (1 - rawT) / 0.18)) : "1";
+    if (rawT < 1) {
+      raf(frame);
+    } else {
+      try { ghost.remove(); } catch {}
+      pulse(toEl, opts.catchClass || "pc-catch-pulse");
+    }
+  }
+  raf(frame);
+}
+
+function countTo(node, target, opts = {}) {
+  if (!node) return;
+  const dest = Number(target);
+  if (!Number.isFinite(dest)) return;
+  const fmt = typeof opts.format === "function" ? opts.format : (v) => String(Math.round(v));
+  const currentRaw = parseFloat(String(node.textContent || "").replace(/[^0-9.-]/g, ""));
+  const startVal = Number.isFinite(currentRaw) ? currentRaw : dest;
+  if (prefersReducedMotion() || startVal === dest) {
+    node.textContent = fmt(dest);
+    return;
+  }
+  const duration = Number(opts.duration) || 320;
+  const startTime = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const raf = (typeof window !== "undefined" && window.requestAnimationFrame) || ((fn) => setTimeout(() => fn(Date.now()), 16));
+
+  function tick(now) {
+    const t = Math.min(1, Math.max(0, (now - startTime) / duration));
+    const eased = 1 - Math.pow(1 - t, 3);
+    node.textContent = fmt(startVal + (dest - startVal) * eased);
+    if (t < 1) raf(tick);
+    else node.textContent = fmt(dest);
+  }
+  raf(tick);
+}
+
+function drawSvg(svgEl, opts = {}) {
+  if (!svgEl || typeof svgEl.querySelectorAll !== "function") return;
+  if (prefersReducedMotion()) return;
+  const duration = Number(opts.duration) || 420;
+  const staggerMs = Number(opts.staggerMs) || 45;
+  const shapes = Array.from(svgEl.querySelectorAll("path, line, polyline, polygon, rect, circle"));
+  shapes.forEach((shape, idx) => {
+    let len = 0;
+    try {
+      if (typeof shape.getTotalLength === "function") len = shape.getTotalLength();
+    } catch {}
+    if (!len || !Number.isFinite(len)) return;
+    const origDash = shape.getAttribute("stroke-dasharray");
+    if (origDash) {
+      if (typeof shape.animate === "function") {
+        try {
+          shape.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: Math.max(180, duration * 0.65),
+            delay: idx * staggerMs,
+            fill: "both",
+          });
+        } catch {}
+      }
+      return;
+    }
+    shape.style.strokeDasharray = `${len}`;
+    shape.style.strokeDashoffset = `${len}`;
+    if (typeof shape.animate === "function") {
+      try {
+        const anim = shape.animate(
+          [{ strokeDashoffset: `${len}` }, { strokeDashoffset: "0" }],
+          { duration, delay: idx * staggerMs, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+        );
+        anim.onfinish = () => {
+          shape.style.strokeDasharray = "";
+          shape.style.strokeDashoffset = "";
+        };
+        return;
+      } catch {}
+    }
+    shape.style.strokeDasharray = "";
+    shape.style.strokeDashoffset = "";
+  });
+}
+
+initMotionPreference();
+
+export const motion = Object.freeze({
+  prefersReducedMotion,
+  setMotionPreference,
+  initMotionPreference,
+  stagger,
+  flip,
+  glideIndicator,
+  arcFly,
+  countTo,
+  drawSvg,
+  pulse,
+});
+
 export function showToast(message, kind, durationMs) {
   if (typeof document === "undefined" || !document.body) return null;
   const prev = document.querySelector(".pc-toast");
@@ -89,9 +362,20 @@ export function showToast(message, kind, durationMs) {
     textContent: String(message || ""),
   });
   document.body.appendChild(toast);
-  setTimeout(() => {
-    try { toast.remove(); } catch {}
-  }, durationMs || 2600);
+  const totalMs = durationMs || 2600;
+  if (prefersReducedMotion()) {
+    setTimeout(() => {
+      try { toast.remove(); } catch {}
+    }, totalMs);
+  } else {
+    const leaveDelay = Math.max(180, totalMs - 180);
+    setTimeout(() => {
+      try { toast.classList.add("is-leaving"); } catch {}
+    }, leaveDelay);
+    setTimeout(() => {
+      try { toast.remove(); } catch {}
+    }, leaveDelay + 180);
+  }
   return toast;
 }
 

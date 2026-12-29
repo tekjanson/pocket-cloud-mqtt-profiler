@@ -839,3 +839,25 @@ tr.clickable {
 .zb-val-bad { color: #fda4af; }
 .zb-val-info { color: #7dd3fc; }
 
+/* MQTT Profiler Disney Motion Signatures */
+.fh-row,
+.topic-row,
+.card {
+  animation: pcStageEnter var(--pc-dur-base, 240ms) var(--pc-ease-enter) both;
+}
+
+.fh-row.is-fresh {
+  animation: pcSlideFromLeft var(--pc-dur-fast, 160ms) var(--pc-ease-enter) both, pcHitFlash var(--pc-dur-slow, 360ms) ease-out both;
+}
+
+.tab-btn,
+.btn {
+  transition: transform var(--pc-dur-instant, 90ms) var(--pc-ease-spring), border-color var(--pc-dur-fast, 160ms) ease;
+}
+
+.tab-btn:active,
+.btn:active {
+  transform: scale(1.02, 0.95);
+}
+
+

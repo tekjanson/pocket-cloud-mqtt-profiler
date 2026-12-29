@@ -10,6 +10,7 @@ inventory/nodes.md
 inventory/nodes.json
 inventory/apps.local.json
 android-bridge/build/
+android-riddles-diary/build/
 *.jks
 *.keystore
 vault.key
@@ -18,6 +19,14 @@ agent/README.md
 __pycache__/
 *.pyc
 firmware/*/build/
+firmware/*/build-*/
+firmware/waveshare-amoled-206-watch/local_secrets.h
+ios/*/build/
+ios/*/www/
+ios/*/*.xcodeproj/
+*.ipa
+*.p8
+*.mobileprovision
 /result.json
 *.pem
 *.key
@@ -30,3 +39,10 @@ firmware/*/build/
 *.sqlite
 *.sqlite3
 *service-account*.json
+*.ehpk
+android/blink-the-end/.gradle/
+android/blink-the-end/build/
+android/blink-the-end/app/build/
+android/blink-the-end/local.properties
+android/blink-the-end/app/src/main/assets/www/
+*.aab

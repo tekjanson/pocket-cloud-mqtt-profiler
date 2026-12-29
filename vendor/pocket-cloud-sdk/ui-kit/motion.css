@@ -1,0 +1,368 @@
+/* ============================================================
+   Pocket Cloud Shared UI Kit — Disney Animation & Motion Kit
+   Zero-dependency, GPU-composited, reduced-motion-safe primitives
+   ============================================================ */
+
+/* --- Keyframes --- */
+
+@keyframes pcStageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pcSlideFromLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pcSlideFromRight {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pcSheetEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pcBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pcPopIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.94);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, -1px, 0) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pcStampIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+  52% {
+    opacity: 1;
+    transform: scale(0.92, 1.06);
+  }
+  78% {
+    transform: scale(1.02, 0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes pcSpinAnticipate {
+  0% {
+    transform: rotate(0deg);
+  }
+  18% {
+    transform: rotate(-28deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pcShakeError {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  18% {
+    transform: translate3d(-5px, 0, 0);
+  }
+  36% {
+    transform: translate3d(5px, 0, 0);
+  }
+  54% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  72% {
+    transform: translate3d(3px, 0, 0);
+  }
+  88% {
+    transform: translate3d(-1px, 0, 0);
+  }
+}
+
+@keyframes pcPulseHold {
+  0%, 100% {
+    opacity: 0.88;
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.14);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.04);
+  }
+}
+
+@keyframes pcShimmer {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(120%, 0, 0);
+  }
+}
+
+@keyframes pcHitFlash {
+  0% {
+    filter: brightness(1);
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55);
+  }
+  35% {
+    filter: brightness(1.35);
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.45);
+  }
+  100% {
+    filter: brightness(1);
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+  }
+}
+
+@keyframes pcCatchPulse {
+  0% {
+    transform: scale(1, 1);
+  }
+  35% {
+    transform: scale(1.08, 0.94);
+  }
+  70% {
+    transform: scale(0.98, 1.03);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes pcToastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pcToastOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+}
+
+/* --- Tactile Press, Focus & Utility Classes --- */
+
+.pc-btn,
+.pc-pressable {
+  transition:
+    transform var(--pc-dur-instant, 90ms) var(--pc-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    border-color var(--pc-dur-fast, 160ms) var(--pc-ease-move, ease),
+    background-color var(--pc-dur-fast, 160ms) var(--pc-ease-move, ease),
+    filter var(--pc-dur-fast, 160ms) var(--pc-ease-move, ease),
+    box-shadow var(--pc-dur-fast, 160ms) var(--pc-ease-move, ease);
+}
+
+.pc-btn:not(:disabled):active,
+.pc-pressable:not(:disabled):active {
+  transform: scale(1.02, 0.96);
+}
+
+.pc-btn:focus-visible,
+.pc-pressable:focus-visible {
+  outline: 2px solid var(--pc-accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+.pc-stage-enter {
+  animation: pcStageEnter var(--pc-dur-base, 240ms) var(--pc-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.pc-slide-from-left {
+  animation: pcSlideFromLeft var(--pc-dur-base, 240ms) var(--pc-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.pc-slide-from-right {
+  animation: pcSlideFromRight var(--pc-dur-base, 240ms) var(--pc-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.pc-sheet-enter {
+  animation: pcSheetEnter var(--pc-dur-slow, 360ms) var(--pc-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.pc-pop-in {
+  animation: pcPopIn var(--pc-dur-base, 240ms) var(--pc-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+}
+
+.pc-stamp-in {
+  animation: pcStampIn var(--pc-dur-slow, 360ms) var(--pc-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+}
+
+.pc-spin-anticipate {
+  animation: pcSpinAnticipate var(--pc-dur-cinematic, 520ms) var(--pc-ease-anticipate, cubic-bezier(0.68, -0.45, 0.27, 1.35)) infinite;
+}
+
+.pc-shake-error {
+  animation: pcShakeError var(--pc-dur-slow, 360ms) var(--pc-ease-move, ease) both;
+}
+
+.pc-pulse-hold {
+  animation: pcPulseHold var(--pc-dur-ambient, 2800ms) ease-in-out infinite;
+}
+
+.pc-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.pc-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 80%
+  );
+  transform: translate3d(-120%, 0, 0);
+  animation: pcShimmer 2.2s var(--pc-ease-linear, linear) infinite;
+  pointer-events: none;
+}
+
+.pc-hit-flash {
+  animation: pcHitFlash var(--pc-dur-base, 240ms) var(--pc-ease-enter, ease-out) both;
+}
+
+.pc-catch-pulse {
+  animation: pcCatchPulse var(--pc-dur-base, 240ms) var(--pc-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+}
+
+.pc-stagger > * {
+  animation-delay: calc(min(var(--pc-i, 0), 12) * var(--pc-stagger-step, 32ms));
+}
+
+/* --- Shared Sliding Glider & Arc Flight Ghost --- */
+
+.pc-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  will-change: transform, width, height;
+  transition:
+    transform var(--pc-dur-base, 240ms) var(--pc-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    width var(--pc-dur-base, 240ms) var(--pc-ease-move, cubic-bezier(0.22, 1, 0.36, 1)),
+    height var(--pc-dur-fast, 160ms) var(--pc-ease-move, ease),
+    opacity var(--pc-dur-fast, 160ms) ease;
+}
+
+.pc-glider.is-ready {
+  opacity: 1;
+}
+
+.pc-glider.is-smearing {
+  filter: blur(0.4px);
+}
+
+.pc-arc-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10050;
+  pointer-events: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--pc-text, #eef3ff);
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid var(--pc-accent, #38bdf8);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 12px rgba(56, 189, 248, 0.35);
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+/* --- Toast Lifecycle --- */
+
+.pc-toast {
+  animation: pcToastIn var(--pc-dur-fast, 160ms) var(--pc-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+}
+
+.pc-toast.is-leaving {
+  animation: pcToastOut var(--pc-dur-fast, 160ms) var(--pc-ease-exit, ease-in) forwards;
+}
+
+/* --- Universal Reduced Motion Guardrails --- */
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}

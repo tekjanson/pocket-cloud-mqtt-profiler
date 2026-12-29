@@ -1,6 +1,6 @@
 {
   "name": "mqtt-profiler",
-  "version": "1.1.2",
+  "version": "1.1.7",
   "private": false,
   "description": "Continuous MQTT Traffic Recorder & AI Human-Usage Behavior Profiler for Pocket Cloud",
   "main": "server.js",
