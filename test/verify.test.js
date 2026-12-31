@@ -280,7 +280,10 @@ function runDbAndProfilerTests() {
     const db = createProfilerDb({ dataDir: tmpDir, flushIntervalMs: 5000, maxBatchSize: 500 });
     const classifier = createClassifier({ timeZone: "America/New_York" });
     const nowMs = Date.now();
-    const baseTs = nowMs - 3 * 3600 * 1000;
+    // Anchor baseTs at :10 past the hour so the 12-minute sequence never straddles a time-bucket boundary
+    const baseDate = new Date(nowMs - 3 * 3600 * 1000);
+    baseDate.setUTCMinutes(10, 0, 0);
+    const baseTs = baseDate.getTime();
 
     db.upsertDeviceCatalog([
       {
